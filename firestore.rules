@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ogni coppia usa un "codice famiglia" lungo almeno 12 caratteri.
+    // Senza conoscere il codice non si possono leggere né scrivere i dati.
+    match /famiglie/{codice}/voci/{voce} {
+      allow read, write: if request.auth != null && codice.size() >= 12;
+    }
+  }
+}

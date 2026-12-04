@@ -1,0 +1,112 @@
+:root {
+  --blu: #1f6f8b;
+  --blu-scuro: #14495c;
+  --sfondo: #f3f6f8;
+  --card: #ffffff;
+  --testo: #1d2b33;
+  --grigio: #6b7c86;
+  --verde: #1e7d4f;
+  --rosso: #b3261e;
+  --bordo: #dde5ea;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-size: 16px;
+  padding-bottom: calc(70px + env(safe-area-inset-bottom));
+}
+.nascosto { display: none !important; }
+
+.testata {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--blu); color: #fff;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  position: sticky; top: 0; z-index: 5;
+}
+.testata .logo { width: 30px; height: 30px; border-radius: 7px; }
+.testata h1 { font-size: 19px; margin: 0; flex: 1; }
+.versione { font-size: 11px; opacity: .8; align-self: flex-start; }
+
+main, #accesso { padding: 12px; max-width: 640px; margin: 0 auto; }
+
+.card {
+  background: var(--card); border: 1px solid var(--bordo);
+  border-radius: 12px; padding: 14px; margin-bottom: 12px;
+}
+.card h2, .card h3 { margin: 0 0 8px; font-size: 17px; }
+.card-testa { display: flex; justify-content: space-between; align-items: baseline; }
+.card-testa .tot { font-weight: 700; }
+
+.mesi { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mesi h2 { margin: 0; font-size: 19px; text-transform: capitalize; }
+.freccia {
+  width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--bordo);
+  background: var(--card); font-size: 24px; color: var(--blu); cursor: pointer;
+}
+
+.voce {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 9px 0; border-top: 1px solid var(--bordo); cursor: pointer;
+}
+.voce:first-of-type { border-top: none; }
+.voce .desc { font-size: 15px; }
+.voce .info { font-size: 12px; color: var(--grigio); margin-top: 2px; }
+.voce .imp { font-weight: 600; white-space: nowrap; }
+.voce.prevista .desc::after { content: " (prevista)"; color: var(--grigio); font-size: 12px; }
+.vuoto { color: var(--grigio); font-size: 14px; padding: 6px 0; }
+
+.aggiungi {
+  margin-top: 8px; width: 100%; padding: 9px; border-radius: 9px;
+  border: 1px dashed var(--blu); background: transparent; color: var(--blu);
+  font-size: 15px; cursor: pointer;
+}
+
+.riepilogo .r { display: flex; justify-content: space-between; padding: 5px 0; }
+.riepilogo .r.totale { border-top: 2px solid var(--bordo); margin-top: 6px; padding-top: 9px; font-weight: 700; font-size: 18px; }
+.positivo { color: var(--verde); }
+.negativo { color: var(--rosso); }
+.piccolo { font-size: 13px; color: var(--grigio); }
+
+.schede {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+  display: flex; background: var(--card); border-top: 1px solid var(--bordo);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.scheda {
+  flex: 1; padding: 14px 0; border: none; background: none;
+  font-size: 16px; color: var(--grigio); cursor: pointer;
+}
+.scheda.attiva { color: var(--blu); font-weight: 700; box-shadow: inset 0 3px 0 var(--blu); }
+
+input, select {
+  width: 100%; font-size: 16px; padding: 10px; margin: 4px 0 10px;
+  border: 1px solid var(--bordo); border-radius: 8px; background: #fff; color: var(--testo);
+}
+label { font-size: 14px; color: var(--grigio); }
+.spunta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.spunta input { width: auto; margin: 0; }
+
+.riga-tasti { display: flex; gap: 8px; flex-wrap: wrap; }
+.tasto {
+  flex: 1; padding: 11px; border-radius: 9px; border: none;
+  background: var(--blu); color: #fff; font-size: 16px; cursor: pointer;
+}
+.tasto.secondario { background: #e4ecf0; color: var(--testo); }
+.tasto.pericolo { background: #f6e3e1; color: var(--rosso); }
+.errore { color: var(--rosso); font-size: 14px; }
+.stato { font-size: 13px; color: var(--grigio); margin-bottom: 8px; min-height: 0; }
+
+.velo {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.pannello {
+  background: var(--card); width: 100%; max-width: 640px;
+  border-radius: 14px 14px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  max-height: 90vh; overflow-y: auto;
+}
+.pannello h3 { margin: 0 0 12px; }
+.esci { display: block; margin: 16px auto 0; background: none; border: none; color: var(--grigio); font-size: 13px; text-decoration: underline; cursor: pointer; }

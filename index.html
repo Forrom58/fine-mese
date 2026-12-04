@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fine mese</title>
+  <meta name="theme-color" content="#1f6f8b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fine mese">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="testata">
+    <img src="icon-64.png" alt="" class="logo">
+    <h1>Fine mese</h1>
+    <span class="versione" id="versione"></span>
+  </header>
+
+  <!-- Accesso con codice famiglia -->
+  <section id="accesso" class="nascosto">
+    <div class="card">
+      <h2>Codice famiglia</h2>
+      <p>Scrivete lo <b>stesso codice</b> su tutti e due i telefoni: così vedrete gli stessi dati.</p>
+      <input id="codice" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="almeno 12 caratteri">
+      <p class="piccolo">Se è la prima volta, premete "Genera codice" e mandatelo all'altro telefono (es. WhatsApp).</p>
+      <div class="riga-tasti">
+        <button id="genera" class="tasto secondario">Genera codice</button>
+        <button id="entra" class="tasto">Entra</button>
+      </div>
+      <p id="errore-accesso" class="errore"></p>
+    </div>
+  </section>
+
+  <!-- App -->
+  <main id="app" class="nascosto">
+    <div class="mesi">
+      <button id="mese-prec" class="freccia" aria-label="Mese precedente">‹</button>
+      <h2 id="titolo-mese"></h2>
+      <button id="mese-succ" class="freccia" aria-label="Mese successivo">›</button>
+    </div>
+    <div id="stato" class="stato"></div>
+    <div id="contenuto"></div>
+  </main>
+
+  <nav id="schede" class="schede nascosto">
+    <button data-pagina="casa" class="scheda">Casa</button>
+    <button data-pagina="dani" class="scheda">Dani</button>
+    <button data-pagina="noemi" class="scheda">Noemi</button>
+  </nav>
+
+  <!-- Finestra modifica -->
+  <div id="finestra" class="velo nascosto">
+    <div class="pannello" role="dialog" aria-modal="true">
+      <h3 id="fin-titolo"></h3>
+      <div id="fin-corpo"></div>
+      <div id="fin-tasti" class="riga-tasti"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
