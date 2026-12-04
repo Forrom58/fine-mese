@@ -1,9 +1,9 @@
-// Incollare qui i dati presi da Firebase (Impostazioni progetto > Le tue app > Configurazione SDK)
+// Dati del progetto Firebase fine-mese
 export default {
-  apiKey: "INCOLLA_QUI",
-  authDomain: "INCOLLA_QUI",
-  projectId: "INCOLLA_QUI",
-  storageBucket: "INCOLLA_QUI",
-  messagingSenderId: "INCOLLA_QUI",
-  appId: "INCOLLA_QUI"
+  apiKey: "AIzaSyAnIBOrbVz3-21iAKYY4RO-8TRxqrmAduo",
+  authDomain: "fine-mese-458f7.firebaseapp.com",
+  projectId: "fine-mese-458f7",
+  storageBucket: "fine-mese-458f7.firebasestorage.app",
+  messagingSenderId: "297253899874",
+  appId: "1:297253899874:web:123529a5c6528b087e4b3b"
 };
