@@ -6,7 +6,7 @@ import {
   collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const VERSIONE = "1.0.0";
+const VERSIONE = "1.1.0";
 document.getElementById("versione").textContent = "v" + VERSIONE;
 
 // ---------- Categorie ----------
@@ -15,7 +15,9 @@ const CAT = {
          "Spesa alimentare", "Arredamento", "Manutenzione", "Altro"],
   persona: ["Auto e trasporti", "Telefono", "Abbonamenti", "Abbigliamento", "Salute", "Svago",
             "Regali", "Altro"],
-  entrata: ["Stipendio", "Tredicesima", "Rimborso", "Altro"]
+  entrata: ["Stipendio", "Tredicesima", "Rimborso", "Altro"],
+  risparmioCasa: ["Fondo cassa", "Conto deposito", "Fondi / PAC", "BTP e titoli", "Altro"],
+  risparmio: ["Conto deposito", "Fondo emergenze", "Fondi / PAC", "BTP e titoli", "Pensione integrativa", "Altro"]
 };
 const NOMI = { casa: "Casa", dani: "Dani", noemi: "Noemi" };
 
@@ -41,6 +43,8 @@ function nomeMese(m) {
 }
 const fEuro = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
 const euro = n => fEuro.format(n || 0);
+const piu = n => "+ " + euro(n);
+const positivo = tipo => tipo === "entrata" || tipo === "risparmio";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function leggiImporto(t) {
   let s = String(t).replace(/\s|€/g, "");
@@ -50,10 +54,22 @@ function leggiImporto(t) {
 }
 function dataBreve(d) { const [, m, g] = d.split("-"); return g + "/" + m; }
 
+// Voce che si ripete ogni mese (spesa fissa o risparmio ricorrente)
+const ricorre = v => v.tipo === "fissa" || (v.tipo === "risparmio" && v.ricorrente);
 // Una voce vale nel mese m?
 function attiva(v, m) {
-  if (v.tipo === "fissa") return v.daMese <= m && (!v.aMese || m <= v.aMese);
+  if (ricorre(v)) return v.daMese <= m && (!v.aMese || m <= v.aMese);
   return v.mese === m;
+}
+function mesiTra(a, b) { const [y1, m1] = a.split("-").map(Number), [y2, m2] = b.split("-").map(Number); return (y2 - y1) * 12 + (m2 - m1); }
+// Risparmi accumulati dall'inizio fino al mese m compreso
+function accumulato(pagina, m) {
+  return stato.voci.filter(v => v.pagina === pagina && v.tipo === "risparmio").reduce((t, v) => {
+    if (!ricorre(v)) return t + (v.mese <= m ? v.importo : 0);
+    if (v.daMese > m) return t;
+    const fine = v.aMese && v.aMese < m ? v.aMese : m;
+    return t + v.importo * (mesiTra(v.daMese, fine) + 1);
+  }, 0);
 }
 const voci = (pagina, tipo, m) =>
   stato.voci.filter(v => v.pagina === pagina && v.tipo === tipo && attiva(v, m))
@@ -94,11 +110,11 @@ function sezione(titolo, lista, pagina, tipo) {
   const righe = lista.length ? lista.map(v => `
     <div class="voce${v.prevista ? " prevista" : ""}" data-id="${v.id}">
       <div><div class="desc">${esc(v.descrizione)}</div>
-        <div class="info">${esc(v.categoria)}${v.data ? " · " + dataBreve(v.data) : ""}${v.tipo === "fissa" ? " · ogni mese" : ""}</div></div>
-      <div class="imp">${euro(v.importo)}</div>
+        <div class="info">${esc(v.categoria)}${v.data ? " · " + dataBreve(v.data) : ""}${ricorre(v) ? " · ogni mese" : ""}</div></div>
+      <div class="imp${positivo(v.tipo) ? " positivo" : ""}">${positivo(v.tipo) ? piu(v.importo) : euro(v.importo)}</div>
     </div>`).join("") : `<div class="vuoto">Nessuna voce</div>`;
   return `<div class="card">
-    <div class="card-testa"><h3>${titolo}</h3><span class="tot">${euro(somma(lista))}</span></div>
+    <div class="card-testa"><h3>${titolo}</h3><span class="tot${positivo(tipo) ? " positivo" : ""}">${positivo(tipo) ? piu(somma(lista)) : euro(somma(lista))}</span></div>
     ${righe}
     <button class="aggiungi" data-pagina="${pagina}" data-tipo="${tipo}">+ Aggiungi</button>
   </div>`;
@@ -112,10 +128,14 @@ function disegna() {
   document.querySelectorAll(".scheda").forEach(b => b.classList.toggle("attiva", b.dataset.pagina === p));
 
   const casaFisse = voci("casa", "fissa", m), casaAltre = voci("casa", "variabile", m);
+  const casaRisp = voci("casa", "risparmio", m);
   const totCasa = somma(casaFisse) + somma(casaAltre), meta = totCasa / 2;
+  const metaRisp = somma(casaRisp) / 2;
   const persona = id => {
     const e = somma(voci(id, "entrata", m)), f = somma(voci(id, "fissa", m)), a = somma(voci(id, "variabile", m));
-    return { e, f, a, resta: e - meta - f - a };
+    const r = somma(voci(id, "risparmio", m));
+    const disp = e - meta - f - a;
+    return { e, f, a, r, disp, resta: disp - r - metaRisp };
   };
   const previste = stato.voci.filter(v => v.tipo === "variabile" && v.prevista && attiva(v, m) && (p === "casa" ? true : v.pagina === p));
 
@@ -124,15 +144,19 @@ function disegna() {
     const d = persona("dani"), n = persona("noemi");
     h += sezione("Spese fisse di casa", casaFisse, "casa", "fissa");
     h += sezione("Altre spese di casa", casaAltre, "casa", "variabile");
+    h += sezione("Risparmi in comune", casaRisp, "casa", "risparmio");
     const resta = d.resta + n.resta;
     h += `<div class="card riepilogo"><h3>Riepilogo del mese</h3>
       ${riga("Totale spese di casa", euro(totCasa))}
       ${riga("Quota a testa (metà)", euro(meta))}
       ${riga("Entrate Dani + Noemi", euro(d.e + n.e))}
       ${riga("Spese personali di tutti e due", euro(d.f + d.a + n.f + n.a))}
-      ${riga("Rimane a Dani", `<span class="${segno(d.resta)}">${euro(d.resta)}</span>`)}
-      ${riga("Rimane a Noemi", `<span class="${segno(n.resta)}">${euro(n.resta)}</span>`)}
-      ${riga("Rimane in totale", `<span class="${segno(resta)}">${euro(resta)}</span>`, "totale")}
+      ${riga("Risparmi in comune del mese", `<span class="positivo">${piu(somma(casaRisp))}</span>`)}
+      ${riga("Quota risparmi a testa (metà)", `<span class="positivo">${piu(metaRisp)}</span>`)}
+      ${riga("Rimane libero a Dani", `<span class="${segno(d.resta)}">${euro(d.resta)}</span>`)}
+      ${riga("Rimane libero a Noemi", `<span class="${segno(n.resta)}">${euro(n.resta)}</span>`)}
+      ${riga("Rimane libero in totale", `<span class="${segno(resta)}">${euro(resta)}</span>`, "totale")}
+      ${riga("Fondo cassa accumulato finora", `<span class="positivo">${piu(accumulato("casa", m))}</span>`, "piccolo-r")}
       ${previste.length ? `<div class="piccolo">Di cui spese previste (non ancora fatte): ${euro(somma(previste))}</div>` : ""}
     </div>
     <button class="esci" id="esci">Cambia codice famiglia</button>`;
@@ -141,12 +165,17 @@ function disegna() {
     h += sezione("Entrate", voci(p, "entrata", m), p, "entrata");
     h += sezione("Spese fisse", voci(p, "fissa", m), p, "fissa");
     h += sezione("Altre spese", voci(p, "variabile", m), p, "variabile");
+    h += sezione("Risparmi e investimenti", voci(p, "risparmio", m), p, "risparmio");
     h += `<div class="card riepilogo"><h3>Riepilogo di ${NOMI[p]}</h3>
-      ${riga("Entrate", euro(x.e))}
+      ${riga("Entrate", `<span class="positivo">${piu(x.e)}</span>`)}
       ${riga("Metà spese di casa", "− " + euro(meta))}
       ${riga("Spese fisse", "− " + euro(x.f))}
       ${riga("Altre spese", "− " + euro(x.a))}
-      ${riga("Rimane a fine mese", `<span class="${segno(x.resta)}">${euro(x.resta)}</span>`, "totale")}
+      ${riga("Disponibile dopo le spese", `<span class="${segno(x.disp)}">${euro(x.disp)}</span>`, "parziale")}
+      ${riga("Risparmi e investimenti", `<span class="positivo">${piu(x.r)}</span>`)}
+      ${riga("Metà risparmi in comune", `<span class="positivo">${piu(metaRisp)}</span>`)}
+      ${riga("Rimane libero a fine mese", `<span class="${segno(x.resta)}">${euro(x.resta)}</span>`, "totale")}
+      ${riga("Risparmi personali accumulati finora", `<span class="positivo">${piu(accumulato(p, m))}</span>`, "piccolo-r")}
       ${previste.length ? `<div class="piccolo">Di cui spese previste (non ancora fatte): ${euro(somma(previste))}</div>` : ""}
     </div>`;
   }
@@ -190,14 +219,16 @@ function impostaTasti(tasti) {
 
 function apriModulo(v, pagina, tipo) {
   const m = stato.mese;
-  const titoli = { entrata: "Entrata", fissa: "Spesa fissa", variabile: "Spesa" };
-  const cats = tipo === "entrata" ? CAT.entrata : pagina === "casa" ? CAT.casa : CAT.persona;
+  const titoli = { entrata: "Entrata", fissa: "Spesa fissa", variabile: "Spesa", risparmio: "Risparmio" };
+  const cats = tipo === "entrata" ? CAT.entrata
+    : tipo === "risparmio" ? (pagina === "casa" ? CAT.risparmioCasa : CAT.risparmio)
+    : pagina === "casa" ? CAT.casa : CAT.persona;
   const oggi = new Date().toISOString().slice(0, 10);
   const dataDef = v?.data || (oggi.slice(0, 7) === m ? oggi : m + "-01");
   document.getElementById("fin-titolo").textContent = (v ? "Modifica " : "Nuova ") + titoli[tipo].toLowerCase() + " · " + NOMI[pagina];
   document.getElementById("fin-corpo").innerHTML = `
     <label>Descrizione</label>
-    <input id="f-desc" type="text" value="${esc(v?.descrizione || "")}" placeholder="es. ${tipo === "entrata" ? "Stipendio" : tipo === "fissa" ? "Rata mutuo" : "Spesa supermercato"}">
+    <input id="f-desc" type="text" value="${esc(v?.descrizione || "")}" placeholder="es. ${tipo === "entrata" ? "Stipendio" : tipo === "fissa" ? "Rata mutuo" : tipo === "risparmio" ? (pagina === "casa" ? "Fondo cassa" : "Conto deposito") : "Spesa supermercato"}">
     <label>Categoria</label>
     <select id="f-cat">${cats.map(c => `<option${(v?.categoria || cats[0]) === c ? " selected" : ""}>${c}</option>`).join("")}</select>
     <label>Importo (€)</label>
@@ -206,6 +237,10 @@ function apriModulo(v, pagina, tipo) {
       <label>Data</label><input id="f-data" type="date" value="${dataDef}">
       <div class="spunta"><input id="f-prev" type="checkbox"${v?.prevista ? " checked" : ""}><label for="f-prev">Solo prevista (non ancora fatta)</label></div>` : ""}
     ${tipo === "fissa" ? `<label>Ogni mese a partire da</label><input id="f-da" type="month" value="${v?.daMese || m}">` : ""}
+    ${tipo === "risparmio" ? `
+      <div class="spunta"><input id="f-ric" type="checkbox"${v?.ricorrente ? " checked" : ""}><label for="f-ric">Ogni mese</label></div>
+      <div id="f-blocco-ric"><label>Ogni mese a partire da</label><input id="f-da" type="month" value="${v?.daMese || m}"></div>
+      <div id="f-blocco-data"><label>Data</label><input id="f-data" type="date" value="${dataDef}"></div>` : ""}
     <p id="f-err" class="errore"></p>`;
 
   const leggi = () => {
@@ -222,6 +257,10 @@ function apriModulo(v, pagina, tipo) {
       d.prevista = document.getElementById("f-prev").checked;
     } else if (tipo === "fissa") {
       d.daMese = document.getElementById("f-da").value || m;
+    } else if (tipo === "risparmio") {
+      d.ricorrente = document.getElementById("f-ric").checked;
+      if (d.ricorrente) { d.daMese = document.getElementById("f-da").value || m; d.mese = null; d.data = null; }
+      else { d.data = document.getElementById("f-data").value || dataDef; d.mese = d.data.slice(0, 7); d.daMese = null; d.aMese = null; }
     } else {
       d.mese = v?.mese || m;
     }
@@ -232,8 +271,8 @@ function apriModulo(v, pagina, tipo) {
   if (v) tasti.push(["Elimina", "pericolo", () => { eliminaVoce(v); return false; }]);
   tasti.push(["Salva", "", async () => {
     const d = leggi(); if (!d) return false;
-    if (!v) { await salvaNuova(tipo === "fissa" ? { ...d, aMese: null } : d); return; }
-    if (tipo === "fissa" && v.daMese < m && d.daMese === v.daMese) {
+    if (!v) { await salvaNuova(ricorre(d) ? { ...d, aMese: null } : d); return; }
+    if (ricorre(v) && ricorre(d) && v.daMese < m && d.daMese === v.daMese) {
       // Modifica di una spesa fissa già in corso: da quando vale?
       chiedi("Da quando vale la modifica?", "", [
         ["Solo da " + nomeMese(m) + " in poi", "", async () => {
@@ -248,13 +287,21 @@ function apriModulo(v, pagina, tipo) {
   }]);
   impostaTasti(tasti);
   fin.classList.remove("nascosto");
+  const ric = document.getElementById("f-ric");
+  if (ric) {
+    const agg = () => {
+      document.getElementById("f-blocco-ric").classList.toggle("nascosto", !ric.checked);
+      document.getElementById("f-blocco-data").classList.toggle("nascosto", ric.checked);
+    };
+    ric.onchange = agg; agg();
+  }
   if (!v) setTimeout(() => document.getElementById("f-desc").focus(), 50);
 }
 
 function eliminaVoce(v) {
   const m = stato.mese;
-  if (v.tipo === "fissa" && v.daMese < m) {
-    chiedi("Eliminare la spesa fissa?", v.descrizione, [
+  if (ricorre(v) && v.daMese < m) {
+    chiedi(v.tipo === "fissa" ? "Eliminare la spesa fissa?" : "Eliminare il risparmio mensile?", v.descrizione, [
       ["Annulla", "secondario"],
       ["Da " + nomeMese(m) + " in poi", "pericolo", () => aggiorna(v.id, { aMese: spostaMese(m, -1) })],
       ["Anche dai mesi passati", "pericolo", () => elimina(v.id)]

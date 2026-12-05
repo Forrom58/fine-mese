@@ -110,3 +110,5 @@ label { font-size: 14px; color: var(--grigio); }
 }
 .pannello h3 { margin: 0 0 12px; }
 .esci { display: block; margin: 16px auto 0; background: none; border: none; color: var(--grigio); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.riepilogo .r.parziale { border-top: 1px solid var(--bordo); margin-top: 4px; padding-top: 7px; font-weight: 600; }
+.riepilogo .r.piccolo-r { font-size: 13px; color: var(--grigio); margin-top: 6px; }
