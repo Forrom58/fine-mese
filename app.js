@@ -6,14 +6,14 @@ import {
   collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const VERSIONE = "1.1.0";
+const VERSIONE = "1.1.1";
 document.getElementById("versione").textContent = "v" + VERSIONE;
 
 // ---------- Categorie ----------
 const CAT = {
   casa: ["Mutuo", "Condominio", "Luce", "Gas", "Acqua", "TARI", "Internet", "Assicurazione casa",
          "Spesa alimentare", "Arredamento", "Manutenzione", "Altro"],
-  persona: ["Auto e trasporti", "Telefono", "Abbonamenti", "Abbigliamento", "Salute", "Svago",
+  persona: ["Auto e trasporti", "Pranzi e bar", "Telefono", "Abbonamenti", "Abbigliamento", "Salute", "Svago",
             "Regali", "Altro"],
   entrata: ["Stipendio", "Tredicesima", "Rimborso", "Altro"],
   risparmioCasa: ["Fondo cassa", "Conto deposito", "Fondi / PAC", "BTP e titoli", "Altro"],

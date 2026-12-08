@@ -1,4 +1,4 @@
-const CACHE = "finemese-1.1.0";
+const CACHE = "finemese-1.1.1";
 const FILES = [
   "./", "./index.html", "./style.css", "./app.js", "./firebase-config.js", "./manifest.json",
   "./icon-64.png", "./icon-192.png", "./icon-512.png",
